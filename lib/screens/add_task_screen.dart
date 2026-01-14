@@ -1,10 +1,8 @@
 // ignore_for_file: use_build_context_synchronously
 
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:tasky/screens/home_screen.dart';
 
 class AddTaskScreen extends StatefulWidget {
   const AddTaskScreen({super.key});
@@ -52,15 +50,24 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                       children: [
                         Text(
                           "Task Name",
-                          style: TextStyle(fontSize: 16, color: Colors.black),
+                          style: TextStyle(fontSize: 16, color: Colors.white),
                         ),
                         SizedBox(height: 8),
                         TextFormField(
                           controller: taskNameController,
+                          style: TextStyle(color: Colors.white),
+                          cursorColor: Colors.white,
                           decoration: InputDecoration(
                             border: OutlineInputBorder(),
                             hintText: 'Enter task name',
+                            hintStyle: TextStyle(color: Colors.white54),
                             contentPadding: EdgeInsets.all(12.0),
+                            enabledBorder: OutlineInputBorder(
+                              borderSide: BorderSide(color: Colors.white24),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderSide: BorderSide(color: Colors.white),
+                            ),
                           ),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
@@ -72,16 +79,25 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                         SizedBox(height: 8),
                         Text(
                           "Task Description",
-                          style: TextStyle(fontSize: 16),
+                          style: TextStyle(fontSize: 16, color: Colors.white),
                         ),
                         SizedBox(height: 8),
                         TextFormField(
                           controller: taskDescriptionController,
                           maxLines: 4,
+                          style: TextStyle(color: Colors.white),
+                          cursorColor: Colors.white,
                           decoration: InputDecoration(
                             border: OutlineInputBorder(),
                             hintText: 'Enter task description',
+                            hintStyle: TextStyle(color: Colors.white54),
                             contentPadding: EdgeInsets.all(12.0),
+                            enabledBorder: OutlineInputBorder(
+                              borderSide: BorderSide(color: Colors.white24),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderSide: BorderSide(color: Colors.white),
+                            ),
                           ),
                         ),
                         SizedBox(height: 8),
@@ -90,7 +106,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                           children: [
                             Text(
                               "High Priority",
-                              style: TextStyle(fontSize: 16),
+                              style: TextStyle(fontSize: 16, color: Colors.white),
                             ),
                             // like as work mainAxisAlignment: MainAxisAlignment.end,or mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             //Spacer(),
@@ -114,19 +130,24 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                     String taskName = taskNameController.text;
                     String taskDescription = taskDescriptionController.text;
                     if (_formKey.currentState?.validate() ?? false) {
+
+                      final pref = await SharedPreferences.getInstance();
+                      List<dynamic> tasks = [];
+                      final existingTasksString = pref.getString('tasks');
+                      print(  " Existing Tasks String: $existingTasksString");
+                      if (existingTasksString != null) {
+                        tasks = jsonDecode(existingTasksString);
+                      }
                       final task = <String, dynamic>{
+                        'id': tasks.length + 1 ,
                         'name': taskName,
                         'description': taskDescription,
                         'isHighPriority': isHighPriority,
                       };
 
-                      final pref = await SharedPreferences.getInstance();
-                      List<dynamic> tasks = [];
-                      final existingTasksString = pref.getString('tasks');
-                      if (existingTasksString != null) {
-                        tasks = jsonDecode(existingTasksString);
-                      }
+                      
                       tasks.add(task);
+                      print(" Tasks after adding new task: $tasks");
                       String tasksEncode = jsonEncode(tasks);
                       await pref.setString('tasks', tasksEncode);
                       ScaffoldMessenger.of(context).showSnackBar(

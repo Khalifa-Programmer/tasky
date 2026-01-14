@@ -1,11 +1,12 @@
 import 'dart:convert';
-
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tasky/models/task_model.dart';
 import 'package:tasky/screens/add_task_screen.dart';
-import 'package:tasky/screens/main_screen.dart';
+import 'package:tasky/widgets/tasks_list_widget.dart';
+import 'package:tasky/widgets/high_priority_tasks_widget.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -36,31 +37,38 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       isLoading = true;
     });
-    //await Future.delayed(Duration(seconds: 5));
+    //Future.delayed( Duration(milliseconds: 500)); // Simulate loading delay
     final prefs = await SharedPreferences.getInstance();
     final tasksString = prefs.getString('tasks') ?? '[]';
-    if (tasksString.isNotEmpty) {
+    print("Loaded Tasks String: $tasksString");
+    List<TaskModel> tasks = [];
+    try {
       final taskAfterDecode = jsonDecode(tasksString) as List<dynamic>;
-      final tasks = taskAfterDecode
+      print("Decoded Tasks: $taskAfterDecode");
+      tasks = taskAfterDecode
           .map((e) => TaskModel.fromJson(e as Map<String, dynamic>))
           .toList();
-      setState(() {
-        task = tasks;
-        isLoading = false;
-      });
+      print("Mapped Tasks: $tasks");
+    } catch (e) {
+      // If decoding fails, keep tasks as an empty list
+      tasks = [];
     }
+
+    setState(() {
+      task = tasks;
+      isLoading = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFF181818),
       appBar: AppBar(title: Text('Home Screen')),
       floatingActionButton: SizedBox(
         height: 40,
         child: FloatingActionButton.extended(
           onPressed: () async {
-          final bool? result =  await Navigator.push(
+            final bool? result = await Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => AddTaskScreen()),
             );
@@ -151,112 +159,130 @@ class _HomeScreenState extends State<HomeScreen> {
                 SvgPicture.asset("assets/images/hi.svg", width: 24, height: 24),
               ],
             ),
+
+            // ACHIEVED TASKS
             SizedBox(height: 10),
-            Text(
-              "My Tasks",
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w400,
-              ),
+            Builder(
+              builder: (context) {
+                int totalTasks = task.length;
+                int completedTasks = task.where((t) => t.isCompleted).length;
+                double percentage = totalTasks > 0
+                    ? completedTasks / totalTasks
+                    : 0.0;
+
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF242424),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "Achieved Tasks",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            "$completedTasks Out of $totalTasks Done",
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox(
+                            width: 50,
+                            height: 50,
+                            child: Transform.rotate(
+                              angle: -pi / 2,
+                              child: SizedBox(
+                                width: 48,
+                                height: 48,
+                                child: CircularProgressIndicator(
+                                  value: percentage,
+                                  backgroundColor: Colors.grey[800],
+                                  strokeWidth: 4,
+                                  strokeCap: StrokeCap.round,
+                                  valueColor:
+                                      const AlwaysStoppedAnimation<Color>(
+                                        Color(0xFF2FE64D),
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Text(
+                            "${(percentage * 100).toInt()}%",
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
             SizedBox(height: 8),
+            // HIGH PRIORITY TASKS
+            HighPriorityTasksWidget(
+              tasks: task.where((t) => t.isHighPriority).toList(),
+              onChanged: (value, index) async {
+                // Find the original index in the full list
+                final highPriorityTasks = task
+                    .where((t) => t.isHighPriority)
+                    .toList();
+                final targetTask = highPriorityTasks[index];
+                final originalIndex = task.indexOf(targetTask);
+
+                setState(() {
+                  task[originalIndex].isCompleted = value ?? false;
+                });
+
+                final prefs = await SharedPreferences.getInstance();
+                final tasksString = jsonEncode(
+                  task.map((e) => e.toJson()).toList(),
+                );
+                await prefs.setString('tasks', tasksString);
+              },
+            ),
+            SizedBox(height: 20),
             Expanded(
-              child: isLoading ? 
-              Center(child: 
-              //CircularProgressIndicator()
-              Text("no tasks found", style: TextStyle(color: Colors.white),
-              )) 
-              //--- ListView.builder(
-              : ListView.separated(
-                separatorBuilder: (context, index) => SizedBox(height: 8),
-                padding: EdgeInsets.only(bottom: 80),
-                itemCount: task.length,
-                itemBuilder: (context, index) {
-                  final currentTask = task[index];
-                  // Build each task item , padding instead of speratorBulider
-                  return Container(
-                    alignment: Alignment.center,
-                    height: 56,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      color: Color(0xFF262626),
+              child: isLoading
+                  ? Center(child: CircularProgressIndicator())
+                  : TasksListWidget(
+                      message: "no data",
+                      task: task,
+                      onChanged: (value, index) async {
+                        setState(() {
+                          task[index!].isCompleted = value ?? false;
+                        });
+                        final prefs = await SharedPreferences.getInstance();
+                        final tasksString = jsonEncode(
+                          task.map((e) => e.toJson()).toList(),
+                        );
+
+                        await prefs.setString('tasks', tasksString);
+                      },
                     ),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 8),
-                        Checkbox(
-                          value: currentTask.isCompleted,
-                          onChanged: (bool? value) async {
-                            // Handle checkbox state change
-                            setState(() {
-                              currentTask.isCompleted = value ?? false;
-                            });
-                  
-                            // Update the task in shared preferences
-                            final prefs =
-                                await SharedPreferences.getInstance();
-                            final updatedTask = task
-                                .map((t) => t.toJson())
-                                .toList();
-                            prefs.setString('tasks', jsonEncode(updatedTask));
-                          },
-                          activeColor: Colors.green,
-                          checkColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                        SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                currentTask.name,
-                                style: TextStyle(
-                                  color: currentTask.isCompleted
-                                      ? Colors.grey
-                                      : Colors.white,
-                                  fontWeight: FontWeight.w400,
-                                  fontSize: 16,
-                                  decoration: currentTask.isCompleted
-                                      ? TextDecoration.lineThrough
-                                      : TextDecoration.none,
-                                  decorationColor: Colors.red,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                maxLines: 1,
-                              ),
-                              Text(
-                                currentTask.description,
-                                style: TextStyle(
-                                  color: Colors.grey,
-                                  fontWeight: FontWeight.w400,
-                                  fontSize: 12,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                maxLines: 1,
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () {},
-                          icon: Icon(
-                            Icons.more_vert,
-                            color: currentTask.isCompleted
-                                ? Colors.grey
-                                : Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
             ),
           ],
         ),

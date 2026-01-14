@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:tasky/screens/completed_tasks_screen.dart';
 import 'package:tasky/screens/home_screen.dart';
 import 'package:tasky/screens/profile_screen.dart';
 import 'package:tasky/screens/to_do_screen.dart';
+import 'package:curved_labeled_navigation_bar/curved_navigation_bar.dart';
+import 'package:curved_labeled_navigation_bar/curved_navigation_bar_item.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -13,7 +14,7 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  //int _selectedIndex = 0;
+  int _selectedIndex = 0;
   final List<Widget> _screens = [
     HomeScreen(),
     ToDoScreen(),
@@ -21,66 +22,37 @@ class _MainScreenState extends State<MainScreen> {
     ProfileScreen(),
   ];
   Widget _currentScreen = HomeScreen();
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        bottomNavigationBar: SizedBox(
-        height: 60,
-        child: BottomNavigationBar(
-          currentIndex: _screens.indexOf(_currentScreen),
-          onTap: (int? index) {
-            // Handle navigation tap
-            // You can use a state management solution to update the body based on the selected index
+      
+        bottomNavigationBar: CurvedNavigationBar(
+          index: _selectedIndex,
+          onTap: (index) {
             setState(() {
-            /*if (index == 0) {
-              // Navigate to Home Screen
-                _currentScreen = HomeScreen();
-            } else if (index == 1) {
-              // Navigate to To Do Screen
-                _currentScreen = ToDoScreen();
-            } else if (index == 2) {
-              // Navigate to Completed Screen
-                _currentScreen = CompletedTasksScreen();
-            } else if (index == 3) {
-              // Navigate to Profile Screen
-                _currentScreen = ProfileScreen();
-            }*/
-              _currentScreen = _screens[index ?? 0];
+              _selectedIndex = index;
+              _currentScreen = _screens[index];
             });
           },
-          backgroundColor: Color(0xFF181818),
-          type: BottomNavigationBarType.fixed,
-          selectedItemColor: Colors.white,
-          unselectedItemColor: Colors.grey,
+          height: 70,
+          
+          backgroundColor: Colors.transparent,
+          color: Color.fromARGB(255, 54, 54, 65),
+          buttonBackgroundColor: Colors.green,
+          animationDuration: Duration(milliseconds: 350),
+          animationCurve: Curves.easeOutCubic,
           items: [
-            /*BottomNavigationBarItem(
-              icon: SvgPicture.asset("assets/images/home.svg",
-              colorFilter: ColorFilter.mode(
-              _currentScreen == HomeScreen() ? Colors.green : Colors.white, BlendMode.srcIn),),
-              label: 'Home',
-            ),*/
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home),
-              label: 'Home',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.task_sharp),
-              label: 'To Do',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.task_alt),
-              label: 'Completed',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person),
-              label: 'Profile',
-            ),
+            CurvedNavigationBarItem(child: Icon(Icons.home), label: 'Home'),
+            CurvedNavigationBarItem(child: Icon(Icons.task_sharp), label: 'To Do'),
+            CurvedNavigationBarItem(child: Icon(Icons.task_alt), label: 'Completed'),
+            CurvedNavigationBarItem(child: Icon(Icons.person), label: 'Profile'),
           ],
         ),
-      ),
       body: /*_selectedIndex == 0 ? 
             HomeScreen() : 
-            Container()*/ _currentScreen,
+            Container()*/ SafeArea(child: _currentScreen),
     );
   }
 }

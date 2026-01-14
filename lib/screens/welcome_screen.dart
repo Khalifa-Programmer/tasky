@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:tasky/screens/home_screen.dart';
 import 'package:tasky/screens/main_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -15,7 +14,6 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFF181810),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
